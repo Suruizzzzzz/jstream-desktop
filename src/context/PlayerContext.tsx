@@ -11,6 +11,7 @@ import {
 import { Track, RepeatMode } from '../types/music';
 import { storageService } from '../services/storageService';
 import { searchAlternateVideoId, fetchRelatedAutoplayTracks, normalizeTrackTitle } from '../services/onlineMusicService';
+import { LyricData, getTrackLyrics, importTrackLrcFile } from '../services/lyricsService';
 import { useToast } from './ToastContext';
 
 declare global {
@@ -93,6 +94,12 @@ interface PlayerContextType {
   focusSearch: () => void;
   searchInputRef: RefObject<HTMLInputElement | null>;
   isOnline: boolean;
+  showLyrics: boolean;
+  toggleLyrics: () => void;
+  setShowLyrics: (show: boolean) => void;
+  lyricsData: LyricData | null;
+  isLyricsLoading: boolean;
+  importLrcFile: () => Promise<void>;
 }
 
 const PlayerContext = createContext<PlayerContextType | undefined>(undefined);
@@ -209,6 +216,61 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
 
   const playedHistoryIdsRef = useRef<Set<string>>(new Set());
   const isFetchingAutoplayRef = useRef<boolean>(false);
+
+  const [showLyrics, setShowLyrics] = useState<boolean>(false);
+  const [lyricsData, setLyricsData] = useState<LyricData | null>(null);
+  const [isLyricsLoading, setIsLyricsLoading] = useState<boolean>(false);
+
+  const toggleLyrics = useCallback(() => {
+    setShowLyrics((prev) => !prev);
+  }, []);
+
+  // Fetch lyrics whenever currentTrack changes
+  useEffect(() => {
+    let isCancelled = false;
+    if (!currentTrack) {
+      setLyricsData(null);
+      setIsLyricsLoading(false);
+      return;
+    }
+
+    setIsLyricsLoading(true);
+    getTrackLyrics(currentTrack)
+      .then((data) => {
+        if (!isCancelled) {
+          setLyricsData(data);
+          setIsLyricsLoading(false);
+        }
+      })
+      .catch((err) => {
+        if (!isCancelled) {
+          console.warn('[PlayerContext] Failed to load lyrics:', err);
+          setLyricsData(null);
+          setIsLyricsLoading(false);
+        }
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [currentTrack]);
+
+  const importLrcFile = useCallback(async () => {
+    if (!currentTrack) return;
+    setIsLyricsLoading(true);
+    try {
+      const imported = await importTrackLrcFile(currentTrack);
+      if (imported) {
+        setLyricsData(imported);
+        showToast('Successfully attached .lrc lyrics.', 'success');
+      }
+    } catch (e) {
+      console.error('[PlayerContext] Import .lrc error:', e);
+      showToast('Failed to import .lrc file.', 'error');
+    } finally {
+      setIsLyricsLoading(false);
+    }
+  }, [currentTrack, showToast]);
 
   const [queue, setQueue] = useState<Track[]>([]);
   const [queueIndex, setQueueIndex] = useState<number>(-1);
@@ -1415,6 +1477,12 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         focusSearch,
         searchInputRef,
         isOnline,
+        showLyrics,
+        toggleLyrics,
+        setShowLyrics,
+        lyricsData,
+        isLyricsLoading,
+        importLrcFile,
       }}
     >
       {children}

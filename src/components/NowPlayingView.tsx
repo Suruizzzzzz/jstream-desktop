@@ -11,7 +11,11 @@ import {
   ListMusic,
   Music,
   AlertCircle,
+  Mic2,
+  Upload,
+  Loader2,
 } from 'lucide-react';
+import { useMemo } from 'react';
 import { usePlayer } from '../context/PlayerContext';
 import { useTheme } from '../context/ThemeContext';
 import { Track } from '../types/music';
@@ -29,6 +33,133 @@ interface NowPlayingViewProps {
   onOpenAddToPlaylist?: (track: Track) => void;
   isRightPanelOpen?: boolean;
 }
+
+const LyricsView: FC = () => {
+  const { lyricsData, currentTime, isLyricsLoading, seekTo, importLrcFile, currentTrack } = usePlayer();
+  const { theme } = useTheme();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const activeLineRef = useRef<HTMLDivElement>(null);
+
+  const isDark = theme === 'dark';
+
+  const activeIndex = useMemo(() => {
+    if (!lyricsData || !lyricsData.synced || lyricsData.lines.length === 0) return -1;
+    return lyricsData.lines.findIndex((line, i) => {
+      const nextLine = lyricsData.lines[i + 1];
+      return line.time <= currentTime && (!nextLine || currentTime < nextLine.time);
+    });
+  }, [lyricsData, currentTime]);
+
+  useEffect(() => {
+    if (activeLineRef.current && containerRef.current) {
+      const container = containerRef.current;
+      const activeEl = activeLineRef.current;
+      // Scroll target positioning to keep active line around upper-middle (38% from top)
+      const targetScrollTop = activeEl.offsetTop - container.clientHeight * 0.38 + activeEl.clientHeight / 2;
+      container.scrollTo({ top: Math.max(0, targetScrollTop), behavior: 'smooth' });
+    }
+  }, [activeIndex]);
+
+  if (isLyricsLoading) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center space-y-4 w-full h-full bg-[var(--color-bg)]">
+        <Loader2 className="w-10 h-10 animate-spin text-[var(--color-primary)]" />
+        <p className="text-sm font-medium text-[var(--color-text-muted)] animate-pulse">Syncing lyrics...</p>
+      </div>
+    );
+  }
+
+  if (!lyricsData || lyricsData.lines.length === 0) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-6 w-full h-full bg-[var(--color-bg)]">
+        <div className="w-16 h-16 rounded-full bg-[var(--color-surface-elevated)] border border-[var(--color-border)] flex items-center justify-center shadow-sm">
+          <Mic2 className="w-8 h-8 text-[var(--color-text-dim)]" />
+        </div>
+        <div className="space-y-2">
+          <h3 className="text-xl font-bold text-[var(--color-text-primary)]">No Lyrics Found</h3>
+          <p className="text-sm text-[var(--color-text-muted)] max-w-xs mx-auto">
+            We couldn't find any lyrics for this track automatically.
+          </p>
+        </div>
+        <button
+          onClick={importLrcFile}
+          className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-[var(--color-primary)] text-[var(--color-on-primary)] font-bold text-sm shadow-lg hover:opacity-90 active:scale-95 transition-all"
+        >
+          <Upload className="w-4 h-4" />
+          Import .lrc file
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex-1 flex flex-col h-full w-full overflow-hidden relative bg-transparent">
+      {/* Scrollable Lyric Sheet Area */}
+      <div
+        ref={containerRef}
+        className="flex-1 overflow-y-auto pl-12 pr-8 md:pl-16 md:pr-12 pt-32 pb-32 scrollbar-hide scroll-smooth"
+      >
+        <div className="w-full max-w-3xl flex flex-col space-y-4 md:space-y-5">
+          {/* Header Track Context Info */}
+          {currentTrack && (
+            <div className="pb-8 border-b border-[var(--color-border)]/50 mb-4">
+              <h2 className="text-3xl md:text-5xl font-black text-[var(--color-text-primary)] tracking-tight">
+                {currentTrack.title}
+              </h2>
+              <p className="text-lg md:text-xl font-semibold text-[var(--color-text-secondary)] mt-2">
+                {currentTrack.artist}
+              </p>
+            </div>
+          )}
+
+          {lyricsData.lines.map((line, index) => {
+            const isActive = index === activeIndex;
+            const isPast = activeIndex !== -1 && index < activeIndex;
+
+            return (
+              <div
+                key={index}
+                ref={isActive ? activeLineRef : null}
+                onClick={() => lyricsData.synced && seekTo(line.time)}
+                className="relative group text-left cursor-pointer py-1 select-none transition-all duration-300"
+              >
+                {/* Hover Seek Indicator */}
+                {lyricsData.synced && (
+                  <div className="absolute -left-7 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 text-[11px] font-mono text-[var(--color-text-muted)] pointer-events-none">
+                    <Play className="w-3 h-3 fill-current text-[var(--color-primary)]" />
+                  </div>
+                )}
+
+                <span
+                  className={`
+                    block font-bold tracking-tight text-2xl md:text-3xl leading-snug md:leading-relaxed transition-all duration-300
+                    ${isActive
+                      ? isDark
+                        ? 'text-white font-extrabold text-3xl md:text-4xl drop-shadow-[0_0_20px_rgba(255,255,255,0.35)]'
+                        : 'text-zinc-950 font-extrabold text-3xl md:text-4xl'
+                      : isPast
+                        ? isDark
+                          ? 'text-white/30 font-bold group-hover:text-white/70'
+                          : 'text-zinc-400/60 font-bold group-hover:text-zinc-600'
+                        : isDark
+                          ? 'text-white/50 font-bold group-hover:text-white/80'
+                          : 'text-zinc-400 font-bold group-hover:text-zinc-700'
+                    }
+                    ${!lyricsData.synced ? 'text-[var(--color-text-primary)] font-bold text-2xl md:text-3xl opacity-100' : ''}
+                  `}
+                >
+                  {line.text}
+                </span>
+              </div>
+            );
+          })}
+
+          <div className="h-64" />
+        </div>
+      </div>
+    </div>
+  );
+};
 
 export const NowPlayingView: FC<NowPlayingViewProps> = ({
   isRightPanelOpen: propIsRightPanelOpen,
@@ -54,6 +185,8 @@ export const NowPlayingView: FC<NowPlayingViewProps> = ({
     seekTo,
     toggleShuffle,
     toggleRepeat,
+    showLyrics,
+    toggleLyrics,
   } = usePlayer();
 
   const isRightPanelOpen = propIsRightPanelOpen !== undefined ? propIsRightPanelOpen : contextIsRightPanelOpen;
@@ -596,7 +729,7 @@ export const NowPlayingView: FC<NowPlayingViewProps> = ({
         container.removeChild(renderer.domElement);
       }
     };
-  }, [isPlaying, isDark, currentTrack, isRightPanelOpen]);
+  }, [isPlaying, isDark, currentTrack, isRightPanelOpen, showLyrics]);
 
   // Scrub slider click/drag handler
   const scrubBarRef = useRef<HTMLDivElement | null>(null);
@@ -612,8 +745,21 @@ export const NowPlayingView: FC<NowPlayingViewProps> = ({
 
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden select-none relative">
-      {/* Floating Top-Right Single Unified Queue Button */}
-      <div className="absolute top-4 right-5 z-30">
+      {/* Floating Top-Right Action Bar (Lyrics & Queue Controls) */}
+      <div className="absolute top-4 right-5 z-30 flex items-center gap-2">
+        <button
+          onClick={toggleLyrics}
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shadow-sm border ${
+            showLyrics
+              ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)] border-transparent shadow-md'
+              : 'bg-[var(--color-surface)]/90 backdrop-blur-md border-[var(--color-border)] text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)]'
+          }`}
+          title={showLyrics ? 'Hide Synced Lyrics' : 'Show Synced Lyrics'}
+        >
+          <Mic2 className="w-3.5 h-3.5" />
+          <span>Lyrics</span>
+        </button>
+
         <button
           onClick={toggleRightPanel}
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shadow-sm border ${
@@ -630,11 +776,15 @@ export const NowPlayingView: FC<NowPlayingViewProps> = ({
 
       {/* Main Workspace */}
       {isRightPanelOpen ? (
-        /* Collapsed Clean 1-Column Layout: Centered 3D Turntable + Track Title */
+        /* Collapsed Clean 1-Column Layout: Centered 3D Turntable / Lyrics + Track Title */
         <div className="flex-1 relative flex flex-col items-center justify-center overflow-hidden">
-          {/* Full-Bleed 3D Turntable & Dot-Wave Stage */}
-          <div className="absolute inset-0 w-full h-full">
-            <div ref={containerRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
+          {/* Full-Bleed 3D Turntable or Synced Lyrics Stage */}
+          <div className="absolute inset-0 w-full h-full pb-20">
+            {showLyrics ? (
+              <LyricsView />
+            ) : (
+              <div ref={containerRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
+            )}
           </div>
 
           {/* Centered Track Info Floating Cleanly at Bottom */}
@@ -657,9 +807,13 @@ export const NowPlayingView: FC<NowPlayingViewProps> = ({
       ) : (
         /* 2-Column Studio Workspace when Right Inspector is closed */
         <div className="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
-          {/* Left Column: Full-Bleed Three.js Interactive 3D Turntable + 3D Particle-Wave Terrain */}
+          {/* Left Column: Stage Area (3D Turntable or Synced Lyrics) */}
           <div className="flex-1 relative flex items-center justify-center min-h-[300px] lg:min-h-0 overflow-hidden">
-            <div ref={containerRef} className="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing" />
+            {showLyrics ? (
+              <LyricsView />
+            ) : (
+              <div ref={containerRef} className="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing" />
+            )}
           </div>
 
           {/* Right Column: Tactile Playback Console - Crisp Studio Surface */}
