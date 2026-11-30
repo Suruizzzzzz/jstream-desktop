@@ -16,7 +16,8 @@ export interface CachedUserProfile {
 }
 
 export interface AppSettings {
-  theme: 'dark' | 'light';
+  themeMode: 'dark' | 'light';
+  themeFlavor: 'default' | 'emerald' | 'ocean' | 'rose' | 'violet' | 'amber';
   volume: number;
   isMuted: boolean;
   shuffle: boolean;
@@ -30,7 +31,8 @@ export interface AppSettings {
 }
 
 const DEFAULT_SETTINGS: AppSettings = {
-  theme: 'dark',
+  themeMode: 'dark',
+  themeFlavor: 'default',
   volume: 0.8,
   isMuted: false,
   shuffle: false,
@@ -299,21 +301,36 @@ export const storageService = {
   // --- SETTINGS ---
   getSettings(): AppSettings {
     const raw = safeParse<Partial<AppSettings>>(SETTINGS_KEY, {});
-    let explicitTheme: 'dark' | 'light' | undefined = undefined;
+    let explicitThemeMode: 'dark' | 'light' | undefined = undefined;
+    let explicitThemeFlavor: 'default' | 'emerald' | 'ocean' | 'rose' | 'violet' | 'amber' | undefined = undefined;
     try {
-      const t = localStorage.getItem('jstream_theme');
-      if (t === 'dark' || t === 'light') explicitTheme = t;
+      const tm = localStorage.getItem('jstream_theme_mode');
+      if (tm === 'dark' || tm === 'light') explicitThemeMode = tm;
+      const tf = localStorage.getItem('jstream_theme_flavor');
+      if (tf === 'default' || tf === 'emerald' || tf === 'ocean' || tf === 'rose' || tf === 'violet' || tf === 'amber') {
+        explicitThemeFlavor = tf;
+      }
     } catch {}
-    return { ...DEFAULT_SETTINGS, ...raw, ...(explicitTheme ? { theme: explicitTheme } : {}) };
+    return {
+      ...DEFAULT_SETTINGS,
+      ...raw,
+      ...(explicitThemeMode ? { themeMode: explicitThemeMode } : {}),
+      ...(explicitThemeFlavor ? { themeFlavor: explicitThemeFlavor } : {}),
+    };
   },
 
   saveSettings(updates: Partial<AppSettings>): AppSettings {
     const current = this.getSettings();
     const updated = { ...current, ...updates };
     safeSet(SETTINGS_KEY, updated);
-    if (updates.theme) {
+    if (updates.themeMode) {
       try {
-        localStorage.setItem('jstream_theme', updates.theme);
+        localStorage.setItem('jstream_theme_mode', updates.themeMode);
+      } catch {}
+    }
+    if (updates.themeFlavor) {
+      try {
+        localStorage.setItem('jstream_theme_flavor', updates.themeFlavor);
       } catch {}
     }
     return updated;

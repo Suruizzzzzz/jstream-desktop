@@ -2,7 +2,8 @@
 
 @layer base {
   :root {
-    color-scheme: dark;
+    /* Semantic color variables - populated at runtime by ThemeContext */
+    /* These are fallbacks for SSR/initial render (Default Dark) */
     --color-bg: #141414;
     --color-canvas: #141414;
     --color-surface: #1E1E1E;
@@ -19,11 +20,18 @@
     --color-text-dim: #666666;
     --color-primary: #F4F4F2;
     --color-on-primary: #141414;
+    --color-accent: #F4F4F2;
+    --color-on-accent: #141414;
     --color-error: #E5484D;
+    --color-accent-hover: #FFFFFF;
+    --color-accent-active: #E0E0E0;
+    --color-accent-subtle: rgba(244, 244, 242, 0.12);
+    --color-accent-border: rgba(244, 244, 242, 0.3);
+    color-scheme: dark;
   }
 
+  /* Legacy .light class support for backward compatibility during transition */
   :root.light {
-    color-scheme: light;
     --color-bg: #F7F7F5;
     --color-canvas: #F7F7F5;
     --color-surface: #FFFFFF;
@@ -40,7 +48,14 @@
     --color-text-dim: #9E9E9A;
     --color-primary: #1C1C1C;
     --color-on-primary: #F7F7F5;
+    --color-accent: #1C1C1C;
+    --color-on-accent: #F7F7F5;
     --color-error: #E5484D;
+    --color-accent-hover: #000000;
+    --color-accent-active: #333333;
+    --color-accent-subtle: rgba(28, 28, 28, 0.1);
+    --color-accent-border: rgba(28, 28, 28, 0.25);
+    color-scheme: light;
   }
 
   body {
@@ -53,7 +68,7 @@
   }
 }
 
-/* Minimalist Monochrome Precision Scrollbar */
+/* Minimalist Monochrome Precision Scrollbar - uses semantic variables */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -64,20 +79,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #2E2E2E;
+  background: var(--color-hairline);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3E3E3E;
-}
-
-:root.light ::-webkit-scrollbar-thumb {
-  background: #D4D4D0;
-}
-
-:root.light ::-webkit-scrollbar-thumb:hover {
-  background: #B0B0AA;
+  background: var(--color-hairline-hover);
 }
 
 /* View Transitions API - Silky Smooth Circular Reveal */
@@ -121,4 +128,38 @@ html.theme-transitioning *::after {
   transform-origin: bottom;
   animation: eq-wave 1.15s ease-in-out infinite;
   will-change: transform, opacity;
+}
+
+/* Focus visible styles using semantic variables */
+*:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Selection styles */
+::selection {
+  background-color: var(--color-accent-subtle);
+  color: var(--color-text-primary);
+}
+
+/* Input/textarea base styles using semantic variables */
+input,
+textarea,
+select {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-primary);
+  border-radius: 8px;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-accent-subtle);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-text-dim);
 }

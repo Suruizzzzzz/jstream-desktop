@@ -69,14 +69,14 @@ export const Sidebar: FC<SidebarProps> = ({
   isGuest,
   onSignOut,
 }) => {
-  const { theme, toggleTheme } = useTheme();
+  const { themeMode, toggleThemeMode } = useTheme();
   const { isPlaying } = usePlayer();
   const [isScanning, setIsScanning] = useState(false);
   const [isSignOutModalOpen, setIsSignOutModalOpen] = useState(false);
   const [folders, setFolders] = useState<ScannedFolder[]>(() => storageService.getScannedFolders());
   const browserInputRef = useRef<HTMLInputElement | null>(null);
 
-  const isDark = theme === 'dark';
+  const isDark = themeMode === 'dark';
 
   const handleAddFolderClick = async () => {
     if (isTauriEnvironment()) {
@@ -162,7 +162,7 @@ export const Sidebar: FC<SidebarProps> = ({
             className="flex items-center gap-2.5 text-left hover:opacity-85 transition-opacity"
             title="JStream Desktop"
           >
-            <Logo size={32} theme={theme} />
+            <Logo size={32} theme={themeMode} />
             <div className="leading-tight">
               <div className="text-sm font-black tracking-tight text-[var(--color-text)]">
                 JStream
@@ -171,7 +171,7 @@ export const Sidebar: FC<SidebarProps> = ({
           </button>
 
           <button
-            onClick={(e) => toggleTheme(e)}
+            onClick={(e) => toggleThemeMode(e)}
             className="p-1.5 rounded-lg text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] transition-colors"
             title={`Switch to ${isDark ? 'Light' : 'Dark'} mode`}
           >

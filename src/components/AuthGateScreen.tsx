@@ -36,7 +36,7 @@ export const AuthGateScreen: FC<AuthGateScreenProps> = ({
   initialStep = 'welcome',
   initialError = null,
 }) => {
-  const { theme, toggleTheme } = useTheme();
+  const { themeMode, toggleThemeMode } = useTheme();
   const [step, setStep] = useState<'welcome' | 'auth'>(initialStep);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [activeSlide, setActiveSlide] = useState(0);
@@ -69,7 +69,7 @@ export const AuthGateScreen: FC<AuthGateScreenProps> = ({
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
   const [resendCooldown, setResendCooldown] = useState(0);
 
-  const isDark = theme === 'dark';
+  const isDark = themeMode === 'dark';
 
   // Auto-cycle feature slides on the left panel
   useEffect(() => {
@@ -272,7 +272,7 @@ export const AuthGateScreen: FC<AuthGateScreenProps> = ({
     <div className="relative w-screen h-screen bg-[var(--color-bg)] flex items-center justify-center p-4 sm:p-8 select-none overflow-hidden transition-colors duration-300">
       {/* Subtle Animated 3D Dot-Wave Background Canvas Behind Card */}
       <AudioVisualizerCanvas
-        theme={theme}
+        theme={themeMode}
         className="pointer-events-none fixed inset-0 z-0"
       />
 
@@ -337,7 +337,7 @@ export const AuthGateScreen: FC<AuthGateScreenProps> = ({
             )}
 
             <button
-              onClick={(e) => toggleTheme(e)}
+              onClick={(e) => toggleThemeMode(e)}
               className="p-1.5 rounded-full text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] border border-[var(--color-hairline)] transition-colors"
               title={`Switch to ${isDark ? 'Light' : 'Dark'} mode`}
             >

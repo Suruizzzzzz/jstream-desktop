@@ -15,7 +15,7 @@ export const ViewWatermark: FC<ViewWatermarkProps> = ({
   variant = 'auto',
   className = '',
 }) => {
-  const { theme: activeTheme } = useTheme();
+  const { themeMode: activeTheme } = useTheme();
   const isDark =
     variant === 'light-on-dark' ? true : (overrideTheme ?? activeTheme) === 'dark';
 

@@ -1,44 +1,64 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { storageService } from '../services/storageService';
-
-type Theme = 'dark' | 'light';
+import { type ThemeMode, type ThemeFlavor, getPalette, applyPaletteToDocument } from '../constants/themes';
 
 interface ThemeContextType {
-  theme: Theme;
-  toggleTheme: (e?: React.MouseEvent) => void;
-  setTheme: (t: Theme) => void;
+  themeMode: ThemeMode;
+  themeFlavor: ThemeFlavor;
+  toggleThemeMode: (e?: React.MouseEvent) => void;
+  setThemeMode: (mode: ThemeMode) => void;
+  setThemeFlavor: (flavor: ThemeFlavor) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export const ThemeProvider = ({ children }: { children: ReactNode }) => {
-  const [theme, setThemeState] = useState<Theme>(() => {
+  const [themeMode, setThemeModeState] = useState<ThemeMode>(() => {
     try {
-      const explicit = localStorage.getItem('jstream_theme');
+      const explicit = localStorage.getItem('jstream_theme_mode');
       if (explicit === 'dark' || explicit === 'light') return explicit;
-      return storageService.getSettings().theme || 'dark';
+      // Migration from old single theme key
+      const legacy = localStorage.getItem('jstream_theme');
+      if (legacy === 'dark' || legacy === 'light') return legacy;
+      return storageService.getSettings().themeMode || 'dark';
     } catch {
       return 'dark';
     }
   });
 
+  const [themeFlavor, setThemeFlavorState] = useState<ThemeFlavor>(() => {
+    try {
+      return (localStorage.getItem('jstream_theme_flavor') as ThemeFlavor) || storageService.getSettings().themeFlavor || 'default';
+    } catch {
+      return 'default';
+    }
+  });
+
+  // Apply theme palette to document whenever mode or flavor changes
   useEffect(() => {
     const root = document.documentElement;
-    if (theme === 'light') {
+    const palette = getPalette(themeMode, themeFlavor);
+    applyPaletteToDocument(palette, themeMode);
+
+    // Maintain .light class for backward compatibility with existing CSS
+    if (themeMode === 'light') {
       root.classList.add('light');
       root.classList.remove('dark');
     } else {
       root.classList.add('dark');
       root.classList.remove('light');
     }
-    try {
-      localStorage.setItem('jstream_theme', theme);
-    } catch {}
-    storageService.saveSettings({ theme });
-  }, [theme]);
 
-  const toggleTheme = (e?: React.MouseEvent) => {
-    const nextTheme = theme === 'dark' ? 'light' : 'dark';
+    // Persist to localStorage
+    try {
+      localStorage.setItem('jstream_theme_mode', themeMode);
+      localStorage.setItem('jstream_theme_flavor', themeFlavor);
+    } catch {}
+    storageService.saveSettings({ themeMode, themeFlavor });
+  }, [themeMode, themeFlavor]);
+
+  const toggleThemeMode = (e?: React.MouseEvent) => {
+    const nextMode: ThemeMode = themeMode === 'dark' ? 'light' : 'dark';
 
     // Type definition for modern browser View Transitions API
     const doc = document as Document & {
@@ -55,7 +75,7 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
     ) {
       document.documentElement.classList.add('theme-transitioning');
-      setThemeState(nextTheme);
+      setThemeModeState(nextMode);
       setTimeout(() => {
         document.documentElement.classList.remove('theme-transitioning');
       }, 400);
@@ -71,7 +91,7 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
     );
 
     const transition = doc.startViewTransition(() => {
-      setThemeState(nextTheme);
+      setThemeModeState(nextMode);
     });
 
     transition.ready.then(() => {
@@ -91,12 +111,16 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
     });
   };
 
-  const setTheme = (newTheme: Theme) => {
-    setThemeState(newTheme);
+  const setThemeMode = (mode: ThemeMode) => {
+    setThemeModeState(mode);
+  };
+
+  const setThemeFlavor = (flavor: ThemeFlavor) => {
+    setThemeFlavorState(flavor);
   };
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, setTheme }}>
+    <ThemeContext.Provider value={{ themeMode, themeFlavor, toggleThemeMode, setThemeMode, setThemeFlavor }}>
       {children}
     </ThemeContext.Provider>
   );
@@ -108,4 +132,14 @@ export const useTheme = (): ThemeContextType => {
     throw new Error('useTheme must be used within a ThemeProvider');
   }
   return context;
+};
+
+// Backward compatibility hook - returns theme mode as 'theme' for existing components
+export const useThemeMode = (): { theme: ThemeMode; toggleTheme: (e?: React.MouseEvent) => void; setTheme: (t: ThemeMode) => void } => {
+  const { themeMode, toggleThemeMode, setThemeMode } = useTheme();
+  return {
+    theme: themeMode,
+    toggleTheme: toggleThemeMode,
+    setTheme: setThemeMode,
+  };
 };

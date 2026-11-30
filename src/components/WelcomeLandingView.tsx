@@ -24,10 +24,10 @@ export const WelcomeLandingView: FC<WelcomeLandingViewProps> = ({
   onOpenAddFolder,
   onOpenImportModal,
 }) => {
-  const { theme, toggleTheme } = useTheme();
+  const { themeMode, toggleThemeMode } = useTheme();
   const [isPlayingDemo, setIsPlayingDemo] = useState(true);
 
-  const isDark = theme === 'dark';
+  const isDark = themeMode === 'dark';
 
   const handleDownloadExe = () => {
     window.open('https://github.com/Suruizzzzzz/JSound/releases', '_blank');
@@ -40,7 +40,7 @@ export const WelcomeLandingView: FC<WelcomeLandingViewProps> = ({
         {/* Top Bar */}
         <header className="flex items-center justify-between pb-5 border-b border-[var(--color-hairline)]">
           <div className="flex items-center gap-2.5">
-            <Logo size={32} theme={theme} />
+            <Logo size={32} theme={themeMode} />
             <div className="leading-tight">
               <div className="text-sm font-black tracking-tight text-[var(--color-text)]">
                 JStream
@@ -53,7 +53,7 @@ export const WelcomeLandingView: FC<WelcomeLandingViewProps> = ({
 
           <div className="flex items-center gap-2.5">
             <button
-              onClick={(e) => toggleTheme(e)}
+              onClick={(e) => toggleThemeMode(e)}
               className="px-3 py-1.5 rounded-full border border-[var(--color-hairline)] text-xs font-semibold text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] transition-colors"
             >
               {isDark ? 'Light Mode' : 'Dark Mode'}

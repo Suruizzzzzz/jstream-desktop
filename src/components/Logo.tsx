@@ -21,7 +21,7 @@ export const Logo: React.FC<LogoProps> = ({
   theme: overrideTheme,
   variant = 'auto',
 }) => {
-  const { theme: contextTheme } = useTheme();
+  const { themeMode: contextTheme } = useTheme();
   const isDark =
     variant === 'light-on-dark' ? true : (overrideTheme ?? contextTheme) === 'dark';
 

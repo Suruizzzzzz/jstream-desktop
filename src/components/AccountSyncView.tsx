@@ -15,12 +15,18 @@ import {
   LogIn,
   Layers,
   Loader2,
+  Palette,
+  Sun,
+  Moon,
+  Check,
 } from 'lucide-react';
 import { supabase } from '../services/supabase';
 import { syncPlaylistsToCloud } from '../services/playlistSyncService';
 import { storageService, AppSettings } from '../services/storageService';
 import { useToast } from '../context/ToastContext';
 import { SignOutModal } from './SignOutModal';
+import { useTheme } from '../context/ThemeContext';
+import { THEME_FLAVORS } from '../constants/themes';
 import type { User } from '@supabase/supabase-js';
 
 interface AccountSyncViewProps {
@@ -39,6 +45,7 @@ export const AccountSyncView: FC<AccountSyncViewProps> = ({
   onSignOut: propSignOut,
 }) => {
   const { showToast } = useToast();
+  const { themeMode, themeFlavor, setThemeMode, setThemeFlavor } = useTheme();
   const [user, setUser] = useState<User | null>(propUser ?? null);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isSigningInWithGoogle, setIsSigningInWithGoogle] = useState(false);
@@ -367,6 +374,113 @@ export const AccountSyncView: FC<AccountSyncViewProps> = ({
                 </div>
               </div>
             )}
+          </div>
+
+          {/* Section: Appearance - Theme Mode & Flavor */}
+          <div className="p-5 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] space-y-5 shadow-xs">
+            <div className="flex items-center gap-2 pb-2 border-b border-[var(--color-hairline)]">
+              <Palette className="w-4 h-4 text-[var(--color-text)]" />
+              <h3 className="text-xs font-bold text-[var(--color-text)] uppercase tracking-wider font-mono">
+                Appearance
+              </h3>
+            </div>
+
+            <div className="space-y-5">
+              {/* Theme Mode Toggle */}
+              <div>
+                <label className="text-xs font-bold text-[var(--color-text)] block mb-3">
+                  Theme Mode
+                </label>
+                <div className="flex items-center gap-3 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => setThemeMode('light')}
+                    className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border transition-all font-medium text-xs ${
+                      themeMode === 'light'
+                        ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)] border-transparent shadow-sm'
+                        : 'bg-[var(--color-surface-elevated)] text-[var(--color-text)] border-[var(--color-hairline)] hover:bg-[var(--color-surface-hover)]'
+                    }`}
+                    aria-pressed={themeMode === 'light'}
+                  >
+                    <Sun className="w-3.5 h-3.5" />
+                    <span>Light</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setThemeMode('dark')}
+                    className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border transition-all font-medium text-xs ${
+                      themeMode === 'dark'
+                        ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)] border-transparent shadow-sm'
+                        : 'bg-[var(--color-surface-elevated)] text-[var(--color-text)] border-[var(--color-hairline)] hover:bg-[var(--color-surface-hover)]'
+                    }`}
+                    aria-pressed={themeMode === 'dark'}
+                  >
+                    <Moon className="w-3.5 h-3.5" />
+                    <span>Dark</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Theme Flavor Selection */}
+              <div>
+                <label className="text-xs font-bold text-[var(--color-text)] block mb-3">
+                  Theme Flavor
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+                  {THEME_FLAVORS.map((flavor) => {
+                    const preview = themeMode === 'dark' ? flavor.previewColors.dark : flavor.previewColors.light;
+                    const isActive = themeFlavor === flavor.id;
+                    return (
+                      <button
+                        key={flavor.id}
+                        type="button"
+                        onClick={() => setThemeFlavor(flavor.id)}
+                        className={`relative aspect-square rounded-xl border-2 transition-all p-1 min-h-[72px] ${
+                          isActive
+                            ? 'border-[var(--color-accent)] scale-105 shadow-lg'
+                            : 'border-[var(--color-hairline)] hover:border-[var(--color-hairline-hover)] hover:scale-100'
+                        }`}
+                        aria-pressed={isActive}
+                        title={`${flavor.name}: ${flavor.description}`}
+                      >
+                        <div className="relative w-full h-full rounded-lg overflow-hidden">
+                          {/* Background preview */}
+                          <div
+                            className="absolute inset-0"
+                            style={{ backgroundColor: preview.bg }}
+                          />
+                          {/* Accent color indicator bar */}
+                          <div
+                            className="absolute bottom-0 left-0 right-0 h-2"
+                            style={{ backgroundColor: preview.accent }}
+                          />
+                          {/* Primary color accent dot */}
+                          <div
+                            className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full"
+                            style={{
+                              backgroundColor: preview.primary,
+                              boxShadow: '0 0 0 2px var(--color-bg)',
+                            }}
+                          />
+                        </div>
+                        {isActive && (
+                          <div className="absolute top-1 right-1 w-5 h-5 rounded-full bg-[var(--color-accent)] flex items-center justify-center">
+                            <Check className="w-3 h-3" style={{ color: preview.onAccent }} />
+                          </div>
+                        )}
+                        <div className="absolute bottom-2 left-2 right-2 text-[10px] font-mono font-bold truncate select-none whitespace-nowrap"
+                             style={{ color: preview.onAccent, textShadow: '0 1px 3px rgba(0,0,0,0.6)' }}>
+                          {flavor.name}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-[11px] text-[var(--color-text-muted)] mt-2 text-center">
+                  Flavors adapt automatically between Light and Dark modes. Default preserves original JStream colors.
+                </p>
+              </div>
+            </div>
           </div>
 
           {/* Section 2: Real Music & Playback Settings */}

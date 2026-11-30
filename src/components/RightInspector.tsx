@@ -306,7 +306,7 @@ export const RightInspector: FC<RightInspectorProps> = ({
             onClick={toggleAutoplay}
             className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-bold transition-all ${
               autoplay
-                ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)]'
+                ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)]'
                 : 'bg-[var(--color-surface-elevated)] text-[var(--color-text-muted)] border border-[var(--color-hairline)] hover:text-[var(--color-text)]'
             }`}
             title={autoplay ? 'Autoplay Radio is ON (continuous play)' : 'Autoplay Radio is OFF'}

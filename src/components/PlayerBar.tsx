@@ -150,7 +150,7 @@ export const PlayerBar: FC<PlayerBarProps> = ({
             onClick={toggleShuffle}
             className={`p-1.5 rounded-full transition-colors ${
               shuffle
-                ? 'text-[var(--color-text)] bg-[var(--color-surface-elevated)]'
+                ? 'text-[var(--color-accent)] bg-[var(--color-accent-subtle)]'
                 : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
             }`}
             title={`Shuffle: ${shuffle ? 'On' : 'Off'}`}
@@ -190,7 +190,7 @@ export const PlayerBar: FC<PlayerBarProps> = ({
             onClick={toggleRepeat}
             className={`p-1.5 rounded-full transition-colors ${
               repeat !== 'off'
-                ? 'text-[var(--color-text)] bg-[var(--color-surface-elevated)]'
+                ? 'text-[var(--color-accent)] bg-[var(--color-accent-subtle)]'
                 : 'text-[var(--color-text-muted)] hover:text-[var(--color-text)]'
             }`}
             title={`Repeat: ${repeat}`}
@@ -212,7 +212,7 @@ export const PlayerBar: FC<PlayerBarProps> = ({
             className="relative flex-1 h-1.5 hover:h-2 bg-[var(--color-surface-elevated)] hover:bg-[var(--color-border)] rounded-full cursor-pointer transition-all overflow-hidden"
           >
             <div
-              className="h-full rounded-full bg-[var(--color-primary)] transition-all duration-75"
+              className="h-full rounded-full bg-[var(--color-accent)] transition-all duration-75"
               style={{ width: `${progressPercent}%` }}
             />
           </div>
@@ -244,7 +244,7 @@ export const PlayerBar: FC<PlayerBarProps> = ({
             step="0.01"
             value={isMuted ? 0 : volume}
             onChange={(e) => setVolume(parseFloat(e.target.value))}
-            className="w-24 h-1 bg-[var(--color-hairline)] rounded-full appearance-none cursor-pointer accent-[var(--color-text)]"
+            className="w-24 h-1 bg-[var(--color-hairline)] rounded-full appearance-none cursor-pointer accent-[var(--color-accent)]"
             title={`Volume: ${Math.round((isMuted ? 0 : volume) * 100)}%`}
           />
           <span className="text-[10px] font-mono text-[var(--color-text-dim)] w-7 text-right tabular-nums">

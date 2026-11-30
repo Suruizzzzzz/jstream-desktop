@@ -36,11 +36,11 @@ interface NowPlayingViewProps {
 
 const LyricsView: FC = () => {
   const { lyricsData, currentTime, isLyricsLoading, seekTo, importLrcFile, currentTrack } = usePlayer();
-  const { theme } = useTheme();
+  const { themeMode } = useTheme();
   const containerRef = useRef<HTMLDivElement>(null);
   const activeLineRef = useRef<HTMLDivElement>(null);
 
-  const isDark = theme === 'dark';
+  const isDark = themeMode === 'dark';
 
   const activeIndex = useMemo(() => {
     if (!lyricsData || !lyricsData.synced || lyricsData.lines.length === 0) return -1;
@@ -164,7 +164,7 @@ const LyricsView: FC = () => {
 export const NowPlayingView: FC<NowPlayingViewProps> = ({
   isRightPanelOpen: propIsRightPanelOpen,
 }) => {
-  const { theme } = useTheme();
+  const { themeMode } = useTheme();
   const {
     currentTrack,
     isPlaying,
@@ -191,7 +191,7 @@ export const NowPlayingView: FC<NowPlayingViewProps> = ({
 
   const isRightPanelOpen = propIsRightPanelOpen !== undefined ? propIsRightPanelOpen : contextIsRightPanelOpen;
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const isDark = theme === 'dark';
+  const isDark = themeMode === 'dark';
 
   // Three.js Studio Turntable + Full-Bleed 3D Particle-Wave Visualizer
   useEffect(() => {
