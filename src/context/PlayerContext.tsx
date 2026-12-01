@@ -100,6 +100,8 @@ interface PlayerContextType {
   lyricsData: LyricData | null;
   isLyricsLoading: boolean;
   importLrcFile: () => Promise<void>;
+  lyricsStyle: 'original' | 'syntax';
+  setLyricsStyle: (style: 'original' | 'syntax') => void;
 }
 
 const PlayerContext = createContext<PlayerContextType | undefined>(undefined);
@@ -220,6 +222,21 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
   const [showLyrics, setShowLyrics] = useState<boolean>(false);
   const [lyricsData, setLyricsData] = useState<LyricData | null>(null);
   const [isLyricsLoading, setIsLyricsLoading] = useState<boolean>(false);
+  const [lyricsStyle, setLyricsStyleState] = useState<'original' | 'syntax'>(() => {
+    try {
+      const saved = localStorage.getItem('jstream_lyrics_style');
+      return (saved as 'original' | 'syntax') || 'original';
+    } catch {
+      return 'original';
+    }
+  });
+
+  const setLyricsStyle = useCallback((style: 'original' | 'syntax') => {
+    setLyricsStyleState(style);
+    try {
+      localStorage.setItem('jstream_lyrics_style', style);
+    } catch {}
+  }, []);
 
   const toggleLyrics = useCallback(() => {
     setShowLyrics((prev) => !prev);
@@ -1483,6 +1500,8 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         lyricsData,
         isLyricsLoading,
         importLrcFile,
+        lyricsStyle,
+        setLyricsStyle,
       }}
     >
       {children}

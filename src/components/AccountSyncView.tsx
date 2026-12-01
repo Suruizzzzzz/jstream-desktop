@@ -19,6 +19,8 @@ import {
   Sun,
   Moon,
   Check,
+  Terminal,
+  Code2,
 } from 'lucide-react';
 import { supabase } from '../services/supabase';
 import { syncPlaylistsToCloud } from '../services/playlistSyncService';
@@ -27,6 +29,7 @@ import { useToast } from '../context/ToastContext';
 import { SignOutModal } from './SignOutModal';
 import { useTheme } from '../context/ThemeContext';
 import { THEME_FLAVORS } from '../constants/themes';
+import { usePlayer } from '../context/PlayerContext';
 import type { User } from '@supabase/supabase-js';
 
 interface AccountSyncViewProps {
@@ -46,6 +49,7 @@ export const AccountSyncView: FC<AccountSyncViewProps> = ({
 }) => {
   const { showToast } = useToast();
   const { themeMode, themeFlavor, setThemeMode, setThemeFlavor } = useTheme();
+  const { lyricsStyle, setLyricsStyle } = usePlayer();
   const [user, setUser] = useState<User | null>(propUser ?? null);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isSigningInWithGoogle, setIsSigningInWithGoogle] = useState(false);
@@ -481,6 +485,46 @@ export const AccountSyncView: FC<AccountSyncViewProps> = ({
                 </p>
               </div>
             </div>
+          </div>
+
+          {/* Section: Lyrics Display Mode - Mirrored toggle in Settings */}
+          <div className="p-5 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] space-y-4 shadow-xs">
+            <div className="flex items-center gap-2 pb-2 border-b border-[var(--color-hairline)]">
+              <Terminal className="w-4 h-4 text-[var(--color-text)]" />
+              <h3 className="text-xs font-bold text-[var(--color-text)] uppercase tracking-wider font-mono">
+                Lyrics Display Mode
+              </h3>
+            </div>
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setLyricsStyle('original')}
+                className={`flex-1 rounded-full px-4 py-2.5 text-xs font-bold transition-all ${
+                  lyricsStyle === 'original'
+                    ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)] shadow-sm'
+                    : 'text-[var(--color-text-muted)] bg-[var(--color-surface-elevated)] border border-[var(--color-hairline)] hover:bg-[var(--color-surface-hover)]'
+                }`}
+                aria-pressed={lyricsStyle === 'original'}
+              >
+                Original
+              </button>
+              <button
+                type="button"
+                onClick={() => setLyricsStyle('syntax')}
+                className={`flex-1 rounded-full px-4 py-2.5 text-xs font-bold transition-all ${
+                  lyricsStyle === 'syntax'
+                    ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)] shadow-sm'
+                    : 'text-[var(--color-text-muted)] bg-[var(--color-surface-elevated)] border border-[var(--color-hairline)] hover:bg-[var(--color-surface-hover)]'
+                }`}
+                aria-pressed={lyricsStyle === 'syntax'}
+              >
+                <Code2 className="w-3 h-3" /> Syntax
+              </button>
+            </div>
+            <p className="text-[10px] text-[var(--color-text-muted)] mt-1">
+              Toggle between original synced lyrics layout and IDE-style syntax view. Persists in localStorage.
+            </p>
           </div>
 
           {/* Section 2: Real Music & Playback Settings */}

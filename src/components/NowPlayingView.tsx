@@ -14,12 +14,14 @@ import {
   Mic2,
   Upload,
   Loader2,
+  Code2,
 } from 'lucide-react';
 import { useMemo } from 'react';
 import { usePlayer } from '../context/PlayerContext';
 import { useTheme } from '../context/ThemeContext';
 import { Track } from '../types/music';
 import { ViewWatermark } from './ViewWatermark';
+import { formatLyricToSyntax } from '../utils/syntaxLyrics';
 
 function formatTime(seconds: number): string {
   if (!seconds || isNaN(seconds) || seconds < 0) return '0:00';
@@ -35,7 +37,7 @@ interface NowPlayingViewProps {
 }
 
 const LyricsView: FC = () => {
-  const { lyricsData, currentTime, isLyricsLoading, seekTo, importLrcFile, currentTrack } = usePlayer();
+  const { lyricsData, currentTime, isLyricsLoading, seekTo, importLrcFile, currentTrack, lyricsStyle, setLyricsStyle } = usePlayer();
   const { themeMode } = useTheme();
   const containerRef = useRef<HTMLDivElement>(null);
   const activeLineRef = useRef<HTMLDivElement>(null);
@@ -54,8 +56,8 @@ const LyricsView: FC = () => {
     if (activeLineRef.current && containerRef.current) {
       const container = containerRef.current;
       const activeEl = activeLineRef.current;
-      // Scroll target positioning to keep active line around upper-middle (38% from top)
-      const targetScrollTop = activeEl.offsetTop - container.clientHeight * 0.38 + activeEl.clientHeight / 2;
+      // Scroll target positioning to center active line smoothly in viewport
+      const targetScrollTop = activeEl.offsetTop - container.clientHeight / 2 + activeEl.clientHeight / 2;
       container.scrollTo({ top: Math.max(0, targetScrollTop), behavior: 'smooth' });
     }
   }, [activeIndex]);
@@ -92,71 +94,224 @@ const LyricsView: FC = () => {
     );
   }
 
+  const syntaxLines = lyricsStyle === 'syntax'
+    ? lyricsData.lines.map((line, i) => formatLyricToSyntax(line, i))
+    : [];
+
   return (
-    <div className="flex-1 flex flex-col h-full w-full overflow-hidden relative bg-transparent">
-      {/* Scrollable Lyric Sheet Area */}
-      <div
-        ref={containerRef}
-        className="flex-1 overflow-y-auto pl-12 pr-8 md:pl-16 md:pr-12 pt-32 pb-32 scrollbar-hide scroll-smooth"
-      >
-        <div className="w-full max-w-3xl flex flex-col space-y-4 md:space-y-5">
-          {/* Header Track Context Info */}
-          {currentTrack && (
-            <div className="pb-8 border-b border-[var(--color-border)]/50 mb-4">
-              <h2 className="text-3xl md:text-5xl font-black text-[var(--color-text-primary)] tracking-tight">
-                {currentTrack.title}
-              </h2>
-              <p className="text-lg md:text-xl font-semibold text-[var(--color-text-secondary)] mt-2">
-                {currentTrack.artist}
-              </p>
-            </div>
-          )}
+    <div className="flex-1 flex flex-col h-full w-full overflow-hidden relative bg-transparent p-4 md:p-8">
+      {lyricsStyle === 'original' ? (
+        /* Original Mode - Unaltered Layout */
+        <div className="flex-1 flex flex-col h-full w-full overflow-hidden relative">
+          {/* Mini Mode Toggle Overlay */}
+          <div className="absolute top-4 left-1/2 -translate-x-1/2 z-40 flex items-center p-1 bg-[var(--color-surface)]/80 backdrop-blur-md border border-[var(--color-border)] rounded-full shadow-lg">
+            <button
+              onClick={() => setLyricsStyle('original')}
+              className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-[var(--color-primary)] text-[var(--color-on-primary)] shadow-sm"
+            >
+              Original
+            </button>
+            <button
+              onClick={() => setLyricsStyle('syntax')}
+              className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-all"
+            >
+              <Code2 className="w-3 h-3" />
+              Syntax
+            </button>
+          </div>
 
-          {lyricsData.lines.map((line, index) => {
-            const isActive = index === activeIndex;
-            const isPast = activeIndex !== -1 && index < activeIndex;
+          <div
+            ref={containerRef}
+            className="flex-1 overflow-y-auto pl-12 pr-8 md:pl-16 md:pr-12 pt-32 pb-40 scrollbar-hide scroll-smooth"
+          >
+            <div className="w-full max-w-3xl flex flex-col space-y-4 md:space-y-5 mx-auto">
+              {currentTrack && (
+                <div className="pb-8 border-b border-[var(--color-border)]/50 mb-4">
+                  <h2 className="text-3xl md:text-5xl font-black text-[var(--color-text-primary)] tracking-tight">
+                    {currentTrack.title}
+                  </h2>
+                  <p className="text-lg md:text-xl font-semibold text-[var(--color-text-secondary)] mt-2">
+                    {currentTrack.artist}
+                  </p>
+                </div>
+              )}
 
-            return (
-              <div
-                key={index}
-                ref={isActive ? activeLineRef : null}
-                onClick={() => lyricsData.synced && seekTo(line.time)}
-                className="relative group text-left cursor-pointer py-1 select-none transition-all duration-300"
-              >
-                {/* Hover Seek Indicator */}
-                {lyricsData.synced && (
-                  <div className="absolute -left-7 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 text-[11px] font-mono text-[var(--color-text-muted)] pointer-events-none">
-                    <Play className="w-3 h-3 fill-current text-[var(--color-primary)]" />
+              {lyricsData.lines.map((line, index) => {
+                const isActive = index === activeIndex;
+                const isPast = activeIndex !== -1 && index < activeIndex;
+
+                return (
+                  <div
+                    key={index}
+                    ref={isActive ? activeLineRef : null}
+                    onClick={() => lyricsData.synced && seekTo(line.time)}
+                    className="relative group text-left cursor-pointer py-1 select-none transition-all duration-300"
+                  >
+                    {lyricsData.synced && (
+                      <div className="absolute -left-7 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 text-[11px] font-mono text-[var(--color-text-muted)] pointer-events-none">
+                        <Play className="w-3 h-3 fill-current text-[var(--color-primary)]" />
+                      </div>
+                    )}
+
+                    <span
+                      className={`
+                        block font-bold tracking-tight text-2xl md:text-3xl leading-snug md:leading-relaxed transition-all duration-300
+                        ${isActive
+                          ? isDark
+                            ? 'text-white font-extrabold text-3xl md:text-4xl drop-shadow-[0_0_20px_rgba(255,255,255,0.35)]'
+                            : 'text-zinc-950 font-extrabold text-3xl md:text-4xl'
+                          : isPast
+                            ? isDark
+                              ? 'text-white/30 font-bold group-hover:text-white/70'
+                              : 'text-zinc-400/60 font-bold group-hover:text-zinc-600'
+                            : isDark
+                              ? 'text-white/50 font-bold group-hover:text-white/80'
+                              : 'text-zinc-400 font-bold group-hover:text-zinc-700'
+                        }
+                        ${!lyricsData.synced ? 'text-[var(--color-text-primary)] font-bold text-2xl md:text-3xl opacity-100' : ''}
+                      `}
+                    >
+                      {line.text}
+                    </span>
                   </div>
-                )}
+                );
+              })}
 
-                <span
-                  className={`
-                    block font-bold tracking-tight text-2xl md:text-3xl leading-snug md:leading-relaxed transition-all duration-300
-                    ${isActive
-                      ? isDark
-                        ? 'text-white font-extrabold text-3xl md:text-4xl drop-shadow-[0_0_20px_rgba(255,255,255,0.35)]'
-                        : 'text-zinc-950 font-extrabold text-3xl md:text-4xl'
-                      : isPast
-                        ? isDark
-                          ? 'text-white/30 font-bold group-hover:text-white/70'
-                          : 'text-zinc-400/60 font-bold group-hover:text-zinc-600'
-                        : isDark
-                          ? 'text-white/50 font-bold group-hover:text-white/80'
-                          : 'text-zinc-400 font-bold group-hover:text-zinc-700'
-                    }
-                    ${!lyricsData.synced ? 'text-[var(--color-text-primary)] font-bold text-2xl md:text-3xl opacity-100' : ''}
-                  `}
-                >
-                  {line.text}
-                </span>
-              </div>
-            );
-          })}
-
-          <div className="h-64" />
+              <div className="h-64" />
+            </div>
+          </div>
         </div>
-      </div>
+      ) : (
+        /* Syntax Mode - Floating on Canvas (no IDE box) */
+        <div className="flex-1 flex flex-col h-full w-full overflow-hidden relative">
+          {/* Minimal Toggle Overlay - same position as Original Mode */}
+          <div className="absolute top-4 left-1/2 -translate-x-1/2 z-40 flex items-center p-1 bg-[var(--color-surface)]/80 backdrop-blur-md border border-[var(--color-border)] rounded-full shadow-lg">
+            <button
+              onClick={() => setLyricsStyle('original')}
+              className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-all"
+            >
+              Original
+            </button>
+            <button
+              onClick={() => setLyricsStyle('syntax')}
+              className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold bg-[var(--color-primary)] text-[var(--color-on-primary)] shadow-sm"
+            >
+              <Code2 className="w-3 h-3" />
+              Syntax
+            </button>
+          </div>
+
+          {/* Scrollable Lyric Canvas - same layout as Original Mode */}
+          <div
+            ref={containerRef}
+            className="flex-1 overflow-y-auto pl-12 pr-8 md:pl-16 md:pr-12 pt-32 pb-40 scrollbar-hide scroll-smooth"
+          >
+            <div className="w-full max-w-3xl flex flex-col space-y-4 md:space-y-5 mx-auto">
+              {/* Header Track Context Info */}
+              {currentTrack && (
+                <div className="pb-8 border-b border-[var(--color-border)]/50 mb-4">
+                  <h2 className="text-3xl md:text-5xl font-black text-[var(--color-text-primary)] tracking-tight">
+                    {currentTrack.title}
+                  </h2>
+                  <p className="text-lg md:text-xl font-semibold text-[var(--color-text-secondary)] mt-2">
+                    {currentTrack.artist}
+                  </p>
+                </div>
+              )}
+
+              {/* Syntax Lyrics - Large, Readable, Floating */}
+              {syntaxLines.map((line, index) => {
+                const isActive = index === activeIndex;
+                const isPast = activeIndex !== -1 && index < activeIndex;
+                const nextLine = lyricsData.lines[index + 1];
+                const gap = nextLine ? Math.max(0.4, nextLine.time - line.time) : 3;
+
+                // Fast, snappy kinetic typing reveal duration capped at 1.8s
+                const typingDuration = Math.min(gap * 0.65, 1.8);
+
+                const isCommentLine = line.tokens.length === 1 && line.tokens[0].type === 'comment';
+
+                let progress = 1;
+                if (isActive && !isCommentLine) {
+                  progress = Math.min(1, Math.max(0, (currentTime - line.time) / typingDuration));
+                }
+
+                return (
+                  <div
+                    key={index}
+                    ref={isActive ? activeLineRef : null}
+                    onClick={() => seekTo(line.time)}
+                    className={`relative group text-left cursor-pointer py-1 select-none transition-all duration-300 ${
+                      isActive
+                        ? 'opacity-100'
+                        : isPast
+                          ? 'opacity-30 group-hover:opacity-60'
+                          : 'opacity-25 group-hover:opacity-50'
+                    }`}
+                  >
+                    {/* Tokens with IDE Syntax Highlighting - Large & Readable */}
+                    <span
+                      className={`
+                        block font-mono leading-relaxed tracking-wide transition-all duration-300
+                        ${isActive
+                          ? 'text-2xl md:text-3xl font-bold drop-shadow-[0_0_20px_rgba(168,85,247,0.4)]'
+                          : isPast
+                            ? 'text-lg md:text-xl font-medium'
+                            : 'text-lg md:text-xl font-medium'
+                        }
+                      `}
+                    >
+                      {line.tokens.map((token, tIdx) => {
+                        const allTokensText = line.tokens.map((t) => t.text).join('');
+                        const tokenStartIndex = line.tokens.slice(0, tIdx).map((t) => t.text).join('').length;
+                        const tokenEndIndex = tokenStartIndex + token.text.length;
+                        const charCount = allTokensText.length;
+                        const revealedChars = Math.floor(progress * charCount);
+
+                        let displayValue = token.text;
+                        let showCursor = false;
+
+                        if (isActive && !isCommentLine && progress < 1) {
+                          if (revealedChars < tokenStartIndex) {
+                            displayValue = '';
+                          } else if (revealedChars < tokenEndIndex) {
+                            displayValue = token.text.slice(0, revealedChars - tokenStartIndex);
+                            showCursor = true;
+                          }
+                        }
+
+                        let colorClass = '';
+                        if (token.type === 'keyword') colorClass = 'text-[var(--color-accent)] font-bold';
+                        else if (token.type === 'method') colorClass = 'text-[#A78BFA] dark:text-[#A78BFA] light:text-[#7C3AED]';
+                        else if (token.type === 'string') colorClass = 'text-[#FBBF24] dark:text-[#FBBF24] light:text-[#D97706]';
+                        else if (token.type === 'comment') colorClass = 'text-[var(--color-text-dim)] italic font-normal';
+                        else if (token.type === 'punctuation' || token.type === 'number') colorClass = 'text-[var(--color-text-dim)]';
+                        else colorClass = isDark ? 'text-white' : 'text-zinc-900';
+
+                        return (
+                          <span
+                            key={tIdx}
+                            className={`relative whitespace-pre ${colorClass} ${
+                              isActive && token.type !== 'comment' ? 'drop-shadow-[0_0_8px_rgba(168,85,247,0.3)]' : ''
+                            }`}
+                          >
+                            {displayValue}
+                            {showCursor && (
+                              <span className="inline-block w-[2px] h-5 ml-0.5 bg-[var(--color-accent)] animate-pulse align-middle shadow-[0_0_8px_var(--color-accent)]" />
+                            )}
+                          </span>
+                        );
+                      })}
+                    </span>
+                  </div>
+                );
+              })}
+
+              <div className="h-64" />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
